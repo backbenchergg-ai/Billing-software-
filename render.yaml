@@ -1,0 +1,14 @@
+# Render.com Blueprint — creates a free web service from this repo in one click
+services:
+  - type: web
+    name: bill-as-busy
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: NODE_ENV
+        value: production

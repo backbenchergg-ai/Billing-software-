@@ -1,0 +1,19 @@
+{
+  "name": "bill-as-busy",
+  "version": "1.0.0",
+  "description": "Busy-style GST billing & accounting web app (Node.js + Express + SQLite), ready to deploy on Render",
+  "main": "server.js",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^13.2.0",
+    "ejs": "^3.1.10",
+    "express": "^4.21.2",
+    "express-session": "^1.18.1"
+  }
+}
