@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title><%= inv.number %> — <%= settings.company_name %></title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: Arial, Helvetica, sans-serif; color: #111; background: #e8ecf2; }
+.page { width: 210mm; min-height: 280mm; margin: 14px auto; background: #fff; padding: 12mm 10mm; box-shadow: 0 0 8px rgba(0,0,0,.25); }
+.topbar { display: flex; justify-content: space-between; border-bottom: 3px solid #1e56a0; padding-bottom: 8px; }
+.company h1 { font-size: 21px; color: #1e56a0; }
+.company div { font-size: 11.5px; line-height: 1.5; }
+.title-box { text-align: right; }
+.title-box h2 { font-size: 16px; background: #1e56a0; color: #fff; padding: 5px 12px; display: inline-block; margin-bottom: 6px; }
+.title-box div { font-size: 12px; }
+.party { margin: 10px 0; padding: 8px 10px; border: 1px solid #ccc; font-size: 12px; line-height: 1.5; }
+.party-name { font-weight: bold; font-size: 13.5px; }
+table.items { width: 100%; border-collapse: collapse; font-size: 11px; }
+table.items th, table.items td { border: 1px solid #999; padding: 4px 5px; text-align: center; }
+table.items td.l { text-align: left; }
+table.items thead th { background: #1e56a0; color: #fff; }
+.tr { display: block; font-size: 9px; color: #555; }
+.below { display: flex; justify-content: space-between; margin-top: 8px; }
+.words { max-width: 54%; font-size: 11.5px; padding-top: 6px; }
+.totals { width: 42%; font-size: 12px; }
+.totals > div { display: flex; justify-content: space-between; padding: 2px 6px; }
+.totals .grand { background: #1e56a0; color: #fff; font-weight: bold; font-size: 14px; margin-top: 3px; padding: 4px 6px; }
+.footer-cols { display: flex; justify-content: space-between; margin-top: 14px; font-size: 11px; }
+.bank { max-width: 60%; line-height: 1.5; }
+.terms { margin-top: 8px; line-height: 1.5; }
+.sign { text-align: center; width: 35%; }
+.sig-space { height: 55px; }
+.cg { text-align: center; margin-top: 14px; font-size: 10px; color: #666; border-top: 1px dashed #999; padding-top: 6px; }
+.print-btn { position: fixed; top: 12px; right: 12px; padding: 10px 20px; background: #1e56a0; color: #fff; border: none; border-radius: 6px; font-size: 14px; cursor: pointer; }
+@page { size: A4; margin: 10mm; }
+@media print {
+  body { background: #fff; }
+  .page { width: auto; min-height: auto; margin: 0; box-shadow: none; padding: 0; }
+  .no-print { display: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="topbar">
+    <div class="company">
+      <h1><%= settings.company_name %></h1>
+      <div>
+        <%= settings.address %><% if (settings.city) { %>, <%= settings.city %><% } %><% if (settings.state) { %>, <%= settings.state %><% } %><% if (settings.pincode) { %> - <%= settings.pincode %><% } %>
+        <% if (settings.gstin) { %><br>GSTIN: <%= settings.gstin %><% } %>
+        <% if (settings.phone) { %><br>Phone: <%= settings.phone %><% } %>
+        <% if (settings.email) { %><br>Email: <%= settings.email %><% } %>
+      </div>
+    </div>
+    <div class="title-box">
+      <h2><%= inv.type === 'purchase' ? 'PURCHASE BILL' : 'TAX INVOICE' %></h2>
+      <div>Invoice No: <b><%= inv.number %></b></div>
+      <div>Date: <b><%= inv.date %></b></div>
+    </div>
+  </div>
+
+  <div class="party">
+    <div><b><%= inv.type === 'purchase' ? 'Supplier:' : 'Billed To:' %></b></div>
+    <div class="party-name"><%= inv.party_name %></div>
+    <div>
+      <%= inv.party_address %><% if (inv.party_city) { %>, <%= inv.party_city %><% } %><% if (inv.party_state) { %>, <%= inv.party_state %><% } %><% if (inv.party_pincode) { %> - <%= inv.party_pincode %><% } %>
+    </div>
+    <% if (inv.party_gstin) { %><div>GSTIN: <%= inv.party_gstin %></div><% } %>
+    <% if (inv.party_phone) { %><div>Phone: <%= inv.party_phone %></div><% } %>
+    <div>Place of Supply: <%= inv.party_state || settings.state || '-' %></div>
+  </div>
+
+  <table class="items">
+    <thead>
+      <tr>
+        <th style="width:26px">#</th>
+        <th>Item &amp; Description</th>
+        <th style="width:66px">HSN</th>
+        <th style="width:46px">Qty</th>
+        <th style="width:38px">Unit</th>
+        <th style="width:62px">Rate</th>
+        <th style="width:42px">Disc%</th>
+        <th style="width:76px">Taxable</th>
+        <% if (intra) { %>
+        <th style="width:62px">CGST</th>
+        <th style="width:62px">SGST</th>
+        <% } else { %>
+        <th style="width:62px">IGST</th>
+        <% } %>
+        <th style="width:76px">Amount</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% inv.items.forEach(function (it, i) { %>
+      <tr>
+        <td><%= i + 1 %></td>
+        <td class="l"><%= it.name %></td>
+        <td><%= it.hsn %></td>
+        <td><%= it.qty %></td>
+        <td><%= it.unit %></td>
+        <td><%= fmt(it.rate) %></td>
+        <td><%= it.discount_pct ? it.discount_pct : '-' %></td>
+        <td><%= fmt(it.taxable) %></td>
+        <% if (intra) { %>
+        <td><%= fmt(it.cgst) %><% if (it.gst_rate) { %><span class="tr"><%= it.gst_rate / 2 %>%</span><% } %></td>
+        <td><%= fmt(it.sgst) %><% if (it.gst_rate) { %><span class="tr"><%= it.gst_rate / 2 %>%</span><% } %></td>
+        <% } else { %>
+        <td><%= fmt(it.igst) %><% if (it.gst_rate) { %><span class="tr"><%= it.gst_rate %>%</span><% } %></td>
+        <% } %>
+        <td><%= fmt(it.total) %></td>
+      </tr>
+      <% }); %>
+    </tbody>
+  </table>
+
+  <div class="below">
+    <div class="words"><b>Amount in Words:</b> <%= words %></div>
+    <div class="totals">
+      <div><span>Sub Total</span><span><%= fmt(inv.subtotal) %></span></div>
+      <% if (inv.discount_total > 0) { %><div><span>Discount</span><span>- <%= fmt(inv.discount_total) %></span></div><% } %>
+      <div><span>Taxable Value</span><span><%= fmt(inv.subtotal - inv.discount_total) %></span></div>
+      <% if (intra) { %>
+      <div><span>CGST</span><span><%= fmt(inv.cgst) %></span></div>
+      <div><span>SGST</span><span><%= fmt(inv.sgst) %></span></div>
+      <% } else { %>
+      <div><span>IGST</span><span><%= fmt(inv.igst) %></span></div>
+      <% } %>
+      <% if (inv.round_off !== 0) { %><div><span>Round Off</span><span><%= inv.round_off > 0 ? '+' : '-' %><%= fmt(Math.abs(inv.round_off)) %></span></div><% } %>
+      <div class="grand"><span>Grand Total</span><span>Rs. <%= fmt(inv.total) %></span></div>
+      <div><span>Paid</span><span><%= fmt(inv.paid_amount) %></span></div>
+      <div><span>Balance Due</span><span><%= fmt(inv.total - inv.paid_amount) %></span></div>
+    </div>
+  </div>
+
+  <div class="footer-cols">
+    <div class="bank">
+      <% if (settings.bank_name || settings.bank_account || settings.upi_id) { %>
+      <b>Bank Details:</b>
+      <% if (settings.bank_name) { %><div>Bank: <%= settings.bank_name %></div><% } %>
+      <% if (settings.bank_account) { %><div>A/c No: <%= settings.bank_account %></div><% } %>
+      <% if (settings.bank_ifsc) { %><div>IFSC: <%= settings.bank_ifsc %></div><% } %>
+      <% if (settings.upi_id) { %><div>UPI: <%= settings.upi_id %></div><% } %>
+      <% } %>
+      <div class="terms">
+        <b>Terms &amp; Conditions:</b>
+        <% (settings.terms || '').split('\n').forEach(function (t) { if (t.trim()) { %><div><%= t %></div><% } }); %>
+      </div>
+    </div>
+    <div class="sign">
+      <div>For <b><%= settings.company_name %></b></div>
+      <div class="sig-space"></div>
+      <div>Authorised Signatory</div>
+    </div>
+  </div>
+  <div class="cg">This is a Computer Generated Invoice</div>
+</div>
+<button class="print-btn no-print" onclick="window.print()">Print Invoice</button>
+</body>
+</html>
