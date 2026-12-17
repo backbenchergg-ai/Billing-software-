@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BillAsBusy — GST Billing &amp; Accounting</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginView" class="login-wrap">
+  <div class="login-card">
+    <div class="login-logo">BillAsBusy</div>
+    <div class="login-sub">GST Billing &amp; Accounting</div>
+    <div id="loginErr" class="err"></div>
+    <form id="loginForm">
+      <label>Username</label>
+      <input id="loginUser" autocomplete="username" required>
+      <label style="margin-top:10px">Password</label>
+      <input id="loginPass" type="password" autocomplete="current-password" required>
+      <button class="btn" style="width:100%;margin-top:16px" type="submit">Login</button>
+    </form>
+    <p class="muted" style="margin-top:14px;text-align:center">Default login: admin / busy@123</p>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="appView" class="app">
+  <header class="topbar">
+    <div class="brand">BillAsBusy <span id="companyTag" class="muted" style="color:#c9d9f2"></span></div>
+    <div>
+      <span id="userTag" style="margin-right:12px"></span>
+      <button class="btn secondary small" id="logoutBtn">Logout</button>
+    </div>
+  </header>
+  <div class="layout">
+    <nav class="sidebar">
+      <button data-view="dashboard" class="active">Dashboard</button>
+      <button data-view="invoice">Sale Invoice</button>
+      <button data-view="invoices">Invoices</button>
+      <button data-view="parties">Parties</button>
+      <button data-view="items">Items</button>
+      <button data-view="payments">Payments</button>
+      <button data-view="reports">Reports</button>
+      <button data-view="settings">Settings</button>
+    </nav>
+    <main class="content">
+
+      <section id="view-dashboard" class="view active">
+        <h2 class="page-title">Dashboard</h2>
+        <p class="muted" id="dCounts" style="margin-bottom:14px"></p>
+        <div class="cards">
+          <div class="card"><div class="label">Today's Sale</div><div class="value" id="dToday">₹0</div></div>
+          <div class="card"><div class="label">This Month Sale</div><div class="value" id="dMonth">₹0</div></div>
+          <div class="card"><div class="label">Total Receivable</div><div class="value" id="dReceivable">₹0</div></div>
+          <div class="card"><div class="label">Stock Value</div><div class="value" id="dStock">₹0</div></div>
+        </div>
+        <div class="panel">
+          <h3>Recent Invoices</h3>
+          <div id="dRecent"></div>
+        </div>
+        <div class="panel" id="dLowPanel">
+          <h3>Low / Out of Stock</h3>
+          <div id="dLow"></div>
+        </div>
+      </section>
+
+      <section id="view-invoice" class="view">
+        <h2 class="page-title">New Invoice</h2>
+        <div id="invErr" class="err"></div>
+        <div class="panel">
+          <div class="form-grid">
+            <div>
+              <label>Voucher Type</label>
+              <select id="invType">
+                <option value="sale">Sale Invoice</option>
+                <option value="purchase">Purchase Invoice</option>
+              </select>
+            </div>
+            <div><label>Party</label><select id="invParty"></select></div>
+            <div><label>Date</label><input type="date" id="invDate"></div>
+            <div><label>Invoice No. (auto)</label><input value="Auto (FY-wise)" disabled></div>
+          </div>
+        </div>
+        <div class="panel">
+          <table class="grid inv-items" id="invItemsTable">
+            <thead><tr>
+              <th style="min-width:170px">Item</th><th style="width:90px">HSN</th>
+              <th style="width:80px">Qty</th><th style="width:70px">Unit</th>
+              <th style="width:100px">Rate</th><th style="width:80px">Disc %</th>
+              <th style="width:80px">GST %</th>
+              <th class="num" style="width:100px">Amount</th><th style="width:40px"></th>
+            </tr></thead>
+            <tbody id="invItemsBody"></tbody>
+          </table>
+          <button class="btn secondary" id="addRowBtn" style="margin-top:10px">+ Add Item Row</button>
+        </div>
+        <div class="panel" style="display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap;">
+          <div style="flex:1; min-width:220px">
+            <label>Notes</label><textarea id="invNotes" rows="2"></textarea>
+            <label style="margin-top:10px">Paid Amount (₹)</label><input type="number" id="invPaid" value="0" min="0" step="0.01">
+          </div>
+          <div class="totals-box">
+            <div class="line"><span>Sub Total</span><span id="tSub">₹0.00</span></div>
+            <div class="line"><span>Discount</span><span id="tDisc">₹0.00</span></div>
+            <div class="line"><span>Taxable Value</span><span id="tTaxable">₹0.00</span></div>
+            <div class="line" id="tCgstRow"><span>CGST</span><span id="tCgst">₹0.00</span></div>
+            <div class="line" id="tSgstRow"><span>SGST</span><span id="tSgst">₹0.00</span></div>
+            <div class="line" id="tIgstRow" style="display:none"><span>IGST</span><span id="tIgst">₹0.00</span></div>
+            <div class="line"><span>Round Off</span><span id="tRound">₹0.00</span></div>
+            <div class="grand"><span>Grand Total</span><span id="tGrand">₹0.00</span></div>
+          </div>
+        </div>
+        <div style="display:flex; gap:10px;">
+          <button class="btn" id="saveInvoiceBtn">Save Invoice</button>
+          <button class="btn secondary" id="saveInvoicePrintBtn">Save &amp; Print</button>
+        </div>
+      </section>
+
+      <section id="view-invoices" class="view">
+        <h2 class="page-title">Invoices</h2>
+        <div class="toolbar">
+          <div><label>Type</label><select id="fltType"><option value="">All</option><option value="sale">Sale</option><option value="purchase">Purchase</option></select></div>
+          <div><label>From</label><input type="date" id="fltFrom"></div>
+          <div><label>To</label><input type="date" id="fltTo"></div>
+          <div><button class="btn" id="fltBtn">Filter</button></div>
+        </div>
+        <div id="invList"></div>
+      </section>
+
+      <section id="view-parties" class="view">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+          <h2 class="page-title" style="margin:0">Parties</h2>
+          <button class="btn" id="newPartyBtn">+ New Party</button>
+        </div>
+        <div id="partyList"></div>
+      </section>
+
+      <section id="view-items" class="view">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+          <h2 class="page-title" style="margin:0">Items</h2>
+          <button class="btn" id="newItemBtn">+ New Item</button>
+        </div>
+        <div id="itemList"></div>
+      </section>
+
+      <section id="view-payments" class="view">
+        <h2 class="page-title">Payment Received</h2>
+        <div class="panel">
+          <div class="form-grid">
+            <div><label>Party</label><select id="payParty"></select></div>
+            <div><label>Date</label><input type="date" id="payDate"></div>
+            <div><label>Amount (₹)</label><input type="number" id="payAmount" min="0" step="0.01"></div>
+            <div><label>Mode</label><select id="payMode"><option>Cash</option><option>Bank</option><option>UPI</option><option>Cheque</option></select></div>
+            <div style="grid-column:1/-1"><label>Notes</label><input id="payNotes"></div>
+          </div>
+          <button class="btn" id="savePayBtn" style="margin-top:12px">Save Payment</button>
+        </div>
+        <div id="payList"></div>
+      </section>
+
+      <section id="view-reports" class="view">
+        <h2 class="page-title">Reports</h2>
+        <div class="tabs">
+          <button data-report="sales" class="active">Sales Register</button>
+          <button data-report="gst">GST Summary</button>
+          <button data-report="stock">Stock Summary</button>
+        </div>
+        <div class="toolbar" id="repDates">
+          <div><label>From</label><input type="date" id="repFrom"></div>
+          <div><label>To</label><input type="date" id="repTo"></div>
+          <div><button class="btn" id="repBtn">Show</button></div>
+        </div>
+        <div id="reportOut"></div>
+      </section>
+
+      <section id="view-settings" class="view">
+        <h2 class="page-title">Settings</h2>
+        <div class="panel">
+          <h3>Company Details</h3>
+          <div class="form-grid" style="margin-top:10px">
+            <div><label>Company Name</label><input id="setName"></div>
+            <div><label>GSTIN</label><input id="setGstin"></div>
+            <div><label>Phone</label><input id="setPhone"></div>
+            <div><label>Email</label><input id="setEmail"></div>
+            <div style="grid-column:1/-1"><label>Address</label><input id="setAddress"></div>
+            <div><label>City</label><input id="setCity"></div>
+            <div><label>State</label><input id="setState" placeholder="e.g. West Bengal"></div>
+            <div><label>PIN Code</label><input id="setPin"></div>
+            <div><label>Sale Invoice Prefix</label><input id="setPrefix"></div>
+          </div>
+          <h3 style="margin-top:18px">Bank Details (shown on invoice)</h3>
+          <div class="form-grid" style="margin-top:10px">
+            <div><label>Bank Name</label><input id="setBank"></div>
+            <div><label>A/c No</label><input id="setAc"></div>
+            <div><label>IFSC</label><input id="setIfsc"></div>
+            <div><label>UPI ID</label><input id="setUpi"></div>
+          </div>
+          <label style="margin-top:14px">Terms &amp; Conditions</label>
+          <textarea id="setTerms" rows="3"></textarea>
+          <button class="btn" id="saveSettingsBtn" style="margin-top:14px">Save Settings</button>
+        </div>
+        <div class="panel">
+          <h3>Change Login</h3>
+          <div class="form-grid" style="margin-top:10px">
+            <div><label>Username</label><input id="setUser"></div>
+            <div><label>New Password</label><input type="password" id="setPass" placeholder="leave blank to keep current"></div>
+            <div><label>Confirm Password</label><input type="password" id="setPass2"></div>
+          </div>
+          <button class="btn" id="saveLoginBtn" style="margin-top:14px">Update Login</button>
+        </div>
+        <div class="panel">
+          <h3>Sample Data</h3>
+          <p class="muted">Load 3 sample parties and 3 sample items to try the software (only works when lists are empty).</p>
+          <button class="btn secondary" id="seedBtn" style="margin-top:10px">Load Sample Data</button>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<!-- PARTY MODAL -->
+<div class="modal-backdrop" id="partyModal">
+  <div class="modal">
+    <h3 id="partyModalTitle">New Party</h3>
+    <div class="form-grid">
+      <div style="grid-column:1/-1"><label>Party Name *</label><input id="pName"></div>
+      <div><label>Type</label><select id="pType"><option value="customer">Customer</option><option value="supplier">Supplier</option><option value="both">Both</option></select></div>
+      <div><label>GSTIN</label><input id="pGstin"></div>
+      <div><label>Phone</label><input id="pPhone"></div>
+      <div><label>City</label><input id="pCity"></div>
+      <div><label>State</label><input id="pState" placeholder="decides CGST/SGST vs IGST"></div>
+      <div><label>PIN Code</label><input id="pPin"></div>
+      <div><label>Opening Balance (₹)</label><input type="number" id="pOpening" value="0" step="0.01"></div>
+      <div style="grid-column:1/-1"><label>Address</label><input id="pAddress"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn secondary" data-close="partyModal">Cancel</button>
+      <button class="btn" id="savePartyBtn">Save Party</button>
+    </div>
+  </div>
+</div>
+
+<!-- ITEM MODAL -->
+<div class="modal-backdrop" id="itemModal">
+  <div class="modal">
+    <h3 id="itemModalTitle">New Item</h3>
+    <div class="form-grid">
+      <div style="grid-column:1/-1"><label>Item Name *</label><input id="iName"></div>
+      <div><label>HSN/SAC</label><input id="iHsn"></div>
+      <div><label>Unit</label><input id="iUnit" value="PCS"></div>
+      <div><label>GST Rate %</label><select id="iGst"><option>0</option><option>5</option><option>12</option><option>18</option><option>28</option></select></div>
+      <div><label>Sale Price (₹)</label><input type="number" id="iSale" step="0.01" value="0"></div>
+      <div><label>Purchase Price (₹)</label><input type="number" id="iPurchase" step="0.01" value="0"></div>
+      <div><label>Opening Stock</label><input type="number" id="iOpening" step="0.01" value="0"></div>
+      <div><label>Reorder Level</label><input type="number" id="iReorder" step="0.01" value="0"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn secondary" data-close="itemModal">Cancel</button>
+      <button class="btn" id="saveItemBtn">Save Item</button>
+    </div>
+  </div>
+</div>
+
+<!-- LEDGER MODAL -->
+<div class="modal-backdrop" id="ledgerModal">
+  <div class="modal" style="width:780px">
+    <h3 id="ledgerTitle">Ledger</h3>
+    <div id="ledgerBody"></div>
+    <div class="modal-actions"><button class="btn secondary" data-close="ledgerModal">Close</button></div>
+  </div>
+</div>
+
+<script src="/app.js"></script>
+</body>
+</html>
